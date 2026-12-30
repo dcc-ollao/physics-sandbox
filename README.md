@@ -42,6 +42,8 @@ npm run build
 npm run preview
 ```
 
+[GitHub Actions](.github/workflows/ci.yml) runs lint, tests and the production build on pushes and pull requests. Changes limited to Markdown files and `docs/` skip CI. For a documentation update, preview the Markdown and check the links and images locally.
+
 The automated tests check unit conversions, analytic orbits, a periodic figure-eight trajectory, adaptive-tolerance convergence, conservation of invariants, collision behavior, multi-body configurations, force/contact/rope constraints, movable pulleys and tutorial state.
 
 Optional browser acceptance scripts are included under `tests/*.pw.cjs`. See the [mechanics guide](docs/dcl.md#ejecutar-y-verificar) for the separate Playwright CLI workflow.

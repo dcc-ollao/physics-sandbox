@@ -1,0 +1,112 @@
+// Real browser acceptance: manual construction, numerical vectors, persistence and viewport.
+// npx --package @playwright/cli playwright-cli run-code --filename=tests/dcl-ui.pw.cjs
+async page => {
+  const root = page.locator('.dcl-page'), canvas = root.locator('.dcl-canvas'), checks = []
+  const check = (ok, message) => { if (!ok) throw new Error(message); checks.push(message) }
+  if (!(await root.isVisible())) await page.getByRole('button', { name: 'Cuerpos libres', exact: true }).click()
+  if (await root.getByRole('button', { name: 'Volver al editor', exact: true }).count()) await root.getByRole('button', { name: 'Volver al editor', exact: true }).click()
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const click = name => root.getByRole('button', { name, exact: true }).click()
+  const field = async (name, value) => { const input = root.getByRole('textbox', { name, exact: true }); await input.fill(String(value)); await input.press('Enter') }
+  const point = (x, y) => canvas.evaluate((svg, v) => { const p = new DOMPoint(500 + v.x * 90, 280 - (v.y - 1) * 90).matrixTransform(svg.getScreenCTM()); return { x: p.x, y: p.y } }, { x, y })
+  const dragElement = async (category, name, x, y) => {
+    await click(category)
+    const p = await point(x, y), box = await canvas.boundingBox()
+    await root.getByRole('button', { name, exact: true }).dragTo(canvas, { targetPosition: { x: p.x - box.x, y: p.y - box.y } })
+  }
+  const objectId = async label => canvas.locator(`[data-object-id][aria-label="${label}"]`).first().getAttribute('data-object-id')
+  const objectPoint = id => canvas.evaluate((svg, id) => {
+    const g = svg.querySelector(`[data-object-id="${id}"]`), shape = g.querySelector('g[transform]'), circle = g.querySelector('circle')
+    const p = shape ? new DOMPoint(0, 0).matrixTransform(shape.getScreenCTM()) : new DOMPoint(Number(circle.getAttribute('cx')), Number(circle.getAttribute('cy'))).matrixTransform(svg.getScreenCTM())
+    return { x: p.x, y: p.y }
+  }, id)
+  const hit = async id => { const p = await objectPoint(id); await page.mouse.click(p.x, p.y) }
+  const forces = id => canvas.locator('[data-force-id]').evaluateAll((els, id) => els.filter(e => e.dataset.forceId.startsWith(id + ':')).map(e => ({ id: e.dataset.forceId, x: Number(e.dataset.fx), y: Number(e.dataset.fy) })), id)
+  const noPageScroll = async () => check(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth && scrollY === 0), 'workspace stays inside the viewport')
+  await click('Nuevo')
+  await dragElement('Superficies', 'Plano inclinado', -3, -1.5)
+  await field('Inclinación °', 35)
+  await dragElement('Cuerpos', 'Bloque', -1.1, 0.2)
+  const block = await objectId('A, 5 kilogramos')
+  check(await root.getByRole('combobox', { name: 'Contacto', exact: true }).inputValue() !== '', 'drop establishes a physical contact')
+  const bp = await objectPoint(block); await page.mouse.dblclick(bp.x, bp.y)
+  check(await root.getByRole('dialog', { name: 'Editar masa', exact: true }).isVisible(), 'double click opens a nearby mass editor')
+  await root.getByRole('dialog', { name: 'Editar masa', exact: true }).getByRole('textbox', { name: 'Masa kg', exact: true }).fill('8')
+  await root.getByRole('dialog', { name: 'Editar masa', exact: true }).getByRole('textbox').press('Enter')
+  await field('Fricción estática μs', 0.35); await field('Fricción cinética μk', 0.2)
+  await field('Nombre del ejercicio', 'Aceptación DCL 35 grados')
+  const initial = await forces(block)
+  check(initial.length === 3 && initial.some(f => Math.abs(f.y + 78.48) < 1e-6), 'rendered weight, normal and friction come from the 8 kg solution')
+  await click('Visualización'); await root.getByRole('checkbox', { name: 'Componentes', exact: true }).check(); await click('Cerrar menú')
+  await click('Analizar DCL')
+  check(await root.getByRole('img', { name: 'Diagrama de cuerpo libre de A', exact: true }).isVisible(), 'DCL opens beside the system')
+  check((await root.locator('.dcl-isolated').textContent()).includes('Px'), 'local weight components are visible')
+  await root.getByRole('tab', { name: 'Ecuaciones', exact: true }).click()
+  check((await root.locator('.dcl-math').textContent()).includes('ΣFx = m · ax'), 'equations are available in a contextual tab')
+  await click('Paso'); check((await root.getByRole('status', { name: 'Tiempo simulado', exact: true }).textContent()).includes('0.10'), 'fixed step advances 0.1 s')
+  await click('Reproducir'); await page.waitForTimeout(180); await click('Pausar')
+  const pausedTime = await root.getByRole('status', { name: 'Tiempo simulado', exact: true }).textContent(); await page.waitForTimeout(100)
+  check(await root.getByRole('status', { name: 'Tiempo simulado', exact: true }).textContent() === pausedTime, 'pause freezes the simulation')
+  await root.getByRole('tab', { name: 'Propiedades', exact: true }).click(); await field('Inclinación °', 45)
+  check((await forces(block)).some(f => f.id.endsWith(':N') && Math.abs(f.x + 39.24) < 1e-6 && Math.abs(f.y - 39.24) < 1e-6), 'changing the angle updates the physical normal')
+  check((await root.getByRole('status', { name: 'Tiempo simulado', exact: true }).textContent()).includes('0.00'), 'structural edits pause and reinitialize')
+  await click('Reiniciar'); await noPageScroll()
+  // Atwood from a blank drawing, with whole-object connections, no IDs entered in a form.
+  await click('Nuevo'); await dragElement('Cuerpos', 'Bloque', -1, 0); const a = await objectId('A, 5 kilogramos'); await field('Masa kg', 2)
+  await dragElement('Cuerpos', 'Bloque', 1, 0); const b = await objectId('B, 5 kilogramos'); await field('Masa kg', 3)
+  await dragElement('Poleas', 'Polea fija', 0, 2.5); const fixed = await objectId('Polea fija')
+  await click('Cerrar panel'); await click('Cuerda'); await hit(a); await hit(fixed)
+  check(await canvas.locator('[data-editor=rope-preview]').count() === 1, 'route has a live tangent preview')
+  await hit(b)
+  check(await canvas.locator('[aria-label="Cuerda ideal"]').count() === 1, 'manual rope connects two bodies through the pulley')
+  const af = await forces(a), bf = await forces(b), ay = af.reduce((sum, f) => sum + f.y, 0) / 2, by = bf.reduce((sum, f) => sum + f.y, 0) / 3
+  check(Math.abs(ay - 1.962) < 1e-8 && Math.abs(by + 1.962) < 1e-8 && af.some(f => Math.abs(f.y - 23.544) < 1e-8), 'manual Atwood yields compatible 1.962 m/s² and 23.544 N')
+  await click('Paso'); check((await root.getByRole('status', { name: 'Tiempo simulado', exact: true }).textContent()).includes('0.10'), 'manually connected Atwood simulates')
+  await click('Reiniciar')
+  // Mobile pulley from blank, visual axle attachment and an automatically created free end.
+  await click('Nuevo'); await dragElement('Poleas', 'Polea móvil', 0, 1); const mobile = await objectId('Polea móvil')
+  await dragElement('Cuerpos', 'Bloque', 0, 0.55); const load = await objectId('A, 5 kilogramos'); await field('Masa kg', 10)
+  await hit(mobile)
+  check(await root.getByRole('combobox', { name: 'Carga en el eje', exact: true }).inputValue() === load, 'dropping a load near the axle attaches it physically')
+  await dragElement('Soportes', 'Anclaje', -0.25, 3); const anchor = await objectId('Anclaje')
+  await click('Cerrar panel'); await click('Cuerda'); await hit(anchor); await hit(mobile); const finish = await point(0.25, 3); await page.mouse.click(finish.x, finish.y)
+  const handle = await objectId('Extremo para tirar'), mf = await forces(load), tensions = mf.filter(f => f.id.includes(':T:'))
+  check(tensions.length === 2 && tensions.every(f => Math.abs(f.y - 49.05) < 1e-6) && Math.abs(mf.reduce((s, f) => s + f.y, 0)) < 1e-6, 'manual mobile pulley has two 49.05 N tensions and zero resultant')
+  await click('Guardar')
+  const storedBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('physics-simulator:dcl:scenes:v1')).at(-1).scene)
+  const start = await objectPoint(handle), end = await canvas.evaluate((svg, p) => { const q = new DOMPoint(p.x, p.y).matrixTransform(svg.getScreenCTM().inverse()); const to = new DOMPoint(q.x, q.y - 90).matrixTransform(svg.getScreenCTM()); return { x: to.x, y: to.y } }, start)
+  await page.mouse.move(start.x, start.y); await page.mouse.down(); await page.mouse.move(end.x, end.y, { steps: 10 }); await page.mouse.up(); await click('Guardar')
+  const storedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('physics-simulator:dcl:scenes:v1')).at(-1).scene)
+  check(Math.abs(storedAfter.bodies[0].position.y - storedBefore.bodies[0].position.y - 0.5) < 1e-7 && Math.abs(storedAfter.ropes[0].length - storedBefore.ropes[0].length) < 1e-7, 'dragging the free end 1 m lifts the load 0.5 m and conserves length')
+  await click('Deshacer'); await click('Rehacer')
+  // Add another guide to the existing route, then remove it with undo and recover with redo.
+  await click('Abrir'); await root.getByRole('button', { name: /^Fija y móvil/ }).click()
+  const newGuide = await canvas.locator('[data-object-id=fixed] circle').first().evaluate(el => ({ x: Number(el.getAttribute('cx')) + Number(el.getAttribute('r')) * 4, y: Number(el.getAttribute('cy')) }))
+  await click('Poleas'); const dropPoint = await canvas.evaluate((svg, p) => { const q = new DOMPoint(p.x, p.y).matrixTransform(svg.getScreenCTM()); return { x: q.x, y: q.y } }, newGuide), dropBox = await canvas.boundingBox(); await root.getByRole('button', { name: 'Polea fija', exact: true }).dragTo(canvas, { targetPosition: { x: dropPoint.x - dropBox.x, y: dropPoint.y - dropBox.y } }); const fixedId = await canvas.locator('[aria-label="Polea fija"]').last().getAttribute('data-object-id')
+  await click('Cerrar panel'); const route = canvas.locator('[aria-label="Cuerda ideal"]'); const rp = await route.locator('path').first().evaluate(el => { const p = el.getPointAtLength(40), q = new DOMPoint(p.x, p.y).matrixTransform(el.getScreenCTM()); return { x: q.x, y: q.y } }); await page.mouse.click(rp.x, rp.y)
+  await click('Agregar polea al recorrido'); await hit(fixedId)
+  check(await root.locator('.dcl-route-row').count() === 3, 'an existing rope accepts an intermediate pulley')
+  await click('Deshacer'); check(await root.locator('.dcl-route-row').count() === 2, 'undo removes the route addition')
+  await click('Rehacer'); check(await root.locator('.dcl-route-row').count() === 3, 'redo restores the ordered route')
+  await field('Nombre del ejercicio', 'Polea móvil manual con guía'); await click('Guardar'); await click('Nuevo'); await click('Abrir')
+  const options = await root.getByRole('combobox', { name: 'Ejercicios guardados', exact: true }).locator('option').allTextContents()
+  const savedOption = root.getByRole('combobox', { name: 'Ejercicios guardados', exact: true }).locator('option').filter({ hasText: /^Polea móvil manual con guía$/ }).last(); await root.getByRole('combobox', { name: 'Ejercicios guardados', exact: true }).selectOption(await savedOption.getAttribute('value'));  await click('Abrir guardado')
+  check(options.includes('Polea móvil manual con guía') && await canvas.locator('[aria-label="Polea móvil"]').count() === 1 && await canvas.locator('[data-object-id=fixed]').count() === 1 && await canvas.locator('[aria-label="Polea fija"]').count() >= 1, 'local save and restore preserve the multiple-pulley drawing')
+  await click('Analizar DCL'); await click('Exportar'); await root.getByRole('combobox', { name: 'Formato de exportación', exact: true }).selectOption('dcl-svg')
+  const [download] = await Promise.all([page.waitForEvent('download'), click('Descargar')]); await download.saveAs('output/playwright/dcl-workspace-export.svg')
+  check(download.suggestedFilename().endsWith('-DCL.svg'), 'DCL SVG export downloads successfully')
+  await click('Cerrar menú'); await click('Más herramientas'); await click('Modo docente')
+  for (let stage = 0; stage < 6; stage++) { check(Number(await root.getByRole('combobox', { name: 'Etapa docente', exact: true }).inputValue()) === stage, `teacher stage ${stage + 1} accessible`); await noPageScroll(); if (stage < 5) await click('Revelar siguiente') }
+  await root.getByRole('combobox', { name: 'Etapa docente', exact: true }).selectOption('4')
+  check(await root.locator('.dcl-math').count() === 1, 'selecting the equations stage reveals its panel')
+  await click('Etapa anterior')
+  const previousHidesEquations = await root.locator('.dcl-math').count() === 0
+  await root.getByRole('combobox', { name: 'Etapa docente', exact: true }).selectOption('0')
+  check(previousHidesEquations && await root.locator('.dcl-math').count() === 0 && await root.getByRole('tab', { name: 'DCL', exact: true }).getAttribute('aria-selected') === 'true', 'returning to an earlier teacher stage hides equations and results')
+  await click('Volver al editor')
+  for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size); await noPageScroll(); await click('Visualización')
+    const box = await root.locator('[data-popover]').boundingBox(); check(box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, 'popover stays in the viewport'); await click('Cerrar menú')
+  }
+  return { passed: checks.length, checks }
+}

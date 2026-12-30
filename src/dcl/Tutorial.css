@@ -1,0 +1,73 @@
+.dcl-page .dcl-mobile-actions { display: none; }
+.dcl-page .dcl-help-button { font-weight: 600; border-color: #567c5e !important; background: #f0f5ec !important; }
+.dcl-page .dcl-guide-catalog { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; border: 1px solid var(--dcl-line); border-radius: 8px; color: var(--dcl-ink); background: white; box-shadow: 0 8px 28px #233c2426; }
+.dcl-page .dcl-guide-catalog::backdrop { background: #1b302c66; }
+.dcl-page .dcl-guide-catalog > header, .dcl-page .dcl-guide-coach > header { display: flex; align-items: center; gap: 8px; }
+.dcl-page .dcl-guide-catalog h2 { margin: 0; flex: 1; font-size: 22px; font-weight: 600; }
+.dcl-page .dcl-guide-catalog > header > button { border-color: transparent; }
+.dcl-page .dcl-guide-catalog > p { font-size: 14px; line-height: 1.6; margin: 16px 0; }
+.dcl-page .dcl-guide-catalog h3 { margin: 24px 0 8px; font-size: 15px; }
+.dcl-page .dcl-guide-catalog .dcl-guide-first { width: 100%; padding: 16px; margin-top: 4px; background: #edf2e9; border-color: #7c9581; justify-content: space-between; text-align: left; }
+.dcl-page .dcl-guide-first > span, .dcl-page .dcl-guide-lessons button > span:first-child { display: grid; gap: 5px; }
+.dcl-page .dcl-guide-first strong { font-size: 17px; font-weight: 600; }
+.dcl-page .dcl-guide-first span > span, .dcl-page .dcl-guide-lessons button span > span { font-size: 13px; color: var(--dcl-muted); line-height: 1.45; }
+.dcl-page .dcl-guide-resume { margin-bottom: 12px; }
+.dcl-page .dcl-guide-lessons { padding: 0; margin: 0; list-style: none; }
+.dcl-page .dcl-guide-lessons li + li { border-top: 1px solid var(--dcl-line); }
+.dcl-page .dcl-guide-lessons button { width: 100%; border: 0; border-radius: 0; text-align: left; padding: 13px 4px; justify-content: space-between; }
+.dcl-page .dcl-guide-lessons strong { font-size: 14px; font-weight: 600; }
+.dcl-page .dcl-guide-lessons svg, .dcl-page .dcl-guide-first svg { flex: none; }
+.dcl-page .dcl-guide-catalog .dcl-guide-footnote { font-size: 12px; margin-bottom: 0; }
+.dcl-page .dcl-guide-badge { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; color: var(--dcl-accent); }
+.dcl-page:has(.dcl-guide-coach) { grid-template-rows: 52px minmax(0, 1fr) auto 34px; }
+.dcl-page:has(.dcl-guide-coach) > [data-guide-ui] { grid-row: 3; min-height: 0; }
+.dcl-page:has(.dcl-guide-coach) > .dcl-bottom-bar { grid-row: 4; }
+.dcl-page:has(.dcl-guide-coach) .dcl-workspace { position: relative; }
+.dcl-page:has(.dcl-guide-coach) .dcl-toolrail { overflow-y: auto; }
+.dcl-page > [data-guide-ui]:not(:has(.dcl-guide-coach)) { position: absolute; }
+.dcl-page .dcl-guide-coach { position: relative; background: white; border-top: 1px solid var(--dcl-line); }
+.dcl-page .dcl-guide-coach > header { padding: 4px 16px; background: #f8f9f5; border-bottom: 1px solid var(--dcl-line); }
+.dcl-page .dcl-guide-coach > header > span { flex: 1; font-size: 12px; line-height: 1.4; }
+.dcl-page .dcl-guide-coach > header > button { min-height: 30px; padding: 4px; border-color: transparent; background: transparent; }
+.dcl-page .dcl-guide-coach.is-collapsed > header { border-bottom: 0; }
+.dcl-page .dcl-guide-content { display: flex; gap: 28px; padding: 12px 20px; max-height: min(250px, 32dvh); overflow-y: auto; }
+.dcl-page .dcl-guide-copy { flex: 1; min-width: 0; }
+.dcl-page .dcl-guide-step-actions { width: 290px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; align-content: start; }
+.dcl-page .dcl-guide-copy > p { font-size: 14px; line-height: 1.55; margin-bottom: 8px; max-width: 75ch; }
+.dcl-page .dcl-guide-step-actions > nav { display: flex; gap: 8px; grid-column: 1 / -1; justify-content: end; }
+.dcl-page .dcl-guide-step-actions > .dcl-guide-check { grid-column: 1 / -1; }
+.dcl-page .dcl-guide-step-actions .dcl-guide-locate, .dcl-page .dcl-guide-step-actions .dcl-guide-skip { margin: 0; }
+.dcl-page .dcl-guide-content h2 { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 6px 0 10px; }
+.dcl-page .dcl-guide-content h2:focus { outline: none; }
+.dcl-page .dcl-guide-content > p { font-size: 14px; line-height: 1.55; margin-bottom: 12px; }
+.dcl-page .dcl-guide-content .dcl-guide-progress { color: var(--dcl-muted); font-size: 12px; margin: 0; font-variant-numeric: tabular-nums; }
+.dcl-page .dcl-guide-content .dcl-guide-hint { font-size: 12px; line-height: 1.5; color: var(--dcl-muted); }
+.dcl-page .dcl-guide-hint summary { cursor: pointer; }
+.dcl-page .dcl-guide-hint p { margin: 6px 0 0; font-size: 12px; }
+.dcl-page .dcl-guide-check { display: flex; align-items: center; gap: 5px; font-size: 13px; min-height: 23px; color: var(--dcl-accent); }
+.dcl-page .dcl-guide-content > nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.dcl-page .dcl-guide-content .dcl-guide-locate { margin-top: 6px; padding: 3px 0; min-height: 28px; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.dcl-page .dcl-guide-content .dcl-guide-skip { display: flex; margin: 10px auto 0; padding: 4px; min-height: 28px; border-color: transparent; color: var(--dcl-muted); font-size: 12px; }
+.dcl-page .dcl-guide-finish { display: grid; gap: 8px; }
+.dcl-page [data-guide-highlight] { outline: 3px solid #297858; outline-offset: 3px; }
+.dcl-page .dcl-canvas[data-guide-highlight] { outline-offset: -4px; }
+@media (max-width: 800px) {
+  .dcl-page .dcl-secondary-action { display: none; }
+}
+@media (max-width: 1000px) {
+  .dcl-page:has(.dcl-guide-coach) .dcl-context-panel { top: 0; bottom: 0; }
+}
+@media (max-width: 600px) {
+  .dcl-page .dcl-topbar > [data-guide="save"], .dcl-page .dcl-topbar > [data-guide="export"] { display: none; }
+  .dcl-page .dcl-help-button > svg { display: none; }
+  .dcl-page .dcl-mobile-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+  .dcl-page .dcl-guide-catalog { padding: 16px; max-height: calc(100dvh - 24px); }
+  .dcl-page .dcl-guide-catalog h2 { font-size: 20px; }
+  .dcl-page .dcl-guide-content { padding: 12px; max-height: min(300px, 38dvh); display: block; }
+  .dcl-page .dcl-guide-step-actions { width: auto; margin-top: 10px; }
+  .dcl-page .dcl-guide-content > p { margin-bottom: 8px; }
+  .dcl-page .dcl-guide-content > nav { margin-top: 8px; }
+  .dcl-page .dcl-guide-badge { font-size: 0; }
+  .dcl-page .dcl-guide-badge svg { width: 18px; }
+}
+@media print { [data-guide-ui], .dcl-help-button { display: none !important; } }

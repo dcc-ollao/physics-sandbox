@@ -1,8 +1,16 @@
 # Physics Simulator
 
-An interactive, browser-based lab for exploring probability, mechanics, gravitation and complex systems. Built with React, TypeScript and Vite; the simulation logic runs locally, and selected computationally intensive models use Web Workers. No API keys, cloud account or external backend are required.
+Run five experiments in your browser, from a Plinko board to a system of twelve gravitating bodies. The React and TypeScript app runs locally with Vite. You need no API keys, cloud account or backend. The controls and detailed mechanics guides are in Spanish.
 
-The current interface and detailed mechanics guides are in Spanish. This repository focuses on numerical models and interactive learning, not production deployment infrastructure.
+![Three equal-mass stars tracing a figure eight, with velocity vectors and the initial conditions panel visible](docs/readme/figure-eight.png)
+
+*The three stars share one orbit. Their trails cross at the center, but the stars pass through it at different times.*
+
+## Reproduce the orbit
+
+1. [Start the app](#quick-start) and open **Tres cuerpos**. Keep the default **La órbita en ocho** preset.
+2. Click **Simular**, wait for the trails to meet, then click **Pausar**. Raise **Ritmo** to see more simulated days per second.
+3. Select **Cuerpo 1**, change **Masa** from 1 to 2 solar masses and press Enter. The clock resets to zero. Run the simulation again. Compare the new trajectory with the symmetric one above.
 
 ## Simulations
 
@@ -16,14 +24,14 @@ The current interface and detailed mechanics guides are in Spanish. This reposit
 
 ## Quick start
 
-Requirements: Node.js 22.18+ (or Node.js 24 LTS) and npm.
+Use npm with Node.js 22.18 or later in the 22.x series, or Node.js 24 and above.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Select a lab from the navigation. All simulations run in the browser; local saves and exports remain under the user's control.
+Open the local URL printed by Vite. Select a lab from the navigation. Saves and exports stay local.
 
 ## Testing and building
 
@@ -38,13 +46,34 @@ The automated tests check unit conversions, analytic orbits, a periodic figure-e
 
 Optional browser acceptance scripts are included under `tests/*.pw.cjs`. See the [mechanics guide](docs/dcl.md#ejecutar-y-verificar) for the separate Playwright CLI workflow.
 
+## How the gravity lab advances time
+
+```mermaid
+sequenceDiagram
+    participant UI as React controls
+    participant W as Web Worker
+    participant G as GravitySimulation
+    UI->>W: Initialize bodies and options
+    W->>G: Set initial conditions
+    W-->>UI: Initial snapshot
+    loop While the lab is active and running
+        UI->>W: Request a time interval
+        W->>G: Advance with adaptive steps
+        G-->>W: Bodies, elapsed time and diagnostics
+        W-->>UI: Return the snapshot
+        UI->>UI: Redraw the orbit
+    end
+```
+
+The [controls](src/GravitySimulator.tsx) wait for each [worker](src/gravity.worker.ts) response before requesting another interval. If the [integrator](src/gravityPhysics.ts) reaches its work limit, the clock shows the time it actually integrated. The [orbit test](tests/gravityPhysics.test.mjs) checks how closely the stars return to their starting positions after one period.
+
 ## Architecture
 
-- `src/gravityPhysics.ts` — Newtonian equations and Dormand–Prince 5(4) adaptive integration.
-- `src/gravity.worker.ts` — computation off the UI thread; `src/gravityRenderer.ts` renders numerical state.
-- `src/dcl/` — separable scene model, geometry, force computation, contact and rope constraints, dynamics, persistence, presets and instructional state.
-- `src/sandpile.worker.ts` — background abelian sandpile computation.
-- `tests/` — numerical and state regression tests, plus optional browser acceptance scripts.
+- [src/gravityPhysics.ts](src/gravityPhysics.ts) — Newtonian equations and Dormand–Prince 5(4) adaptive integration.
+- [src/gravity.worker.ts](src/gravity.worker.ts) runs the computation off the UI thread. [src/gravityRenderer.ts](src/gravityRenderer.ts) draws the result.
+- [src/dcl/](src/dcl/) — separable scene model, geometry, force computation, contact and rope constraints, dynamics, persistence, presets and instructional state.
+- [src/sandpile.worker.ts](src/sandpile.worker.ts) — background abelian sandpile computation.
+- [tests/](tests/) — numerical and state regression tests, plus optional browser acceptance scripts.
 
 The N-body engine integrates planar Newtonian gravity with adjustable local error tolerance. The displayed time reflects actual integrated time. Collisions use physical radii; an optional inelastic merge conserves mass and linear momentum. There is no gravitational softening. The free-body model couples ideal rope/contact constraints and uses restricted velocity Verlet integration.
 
